@@ -106,7 +106,7 @@ class PriceService : Service() {
         /** یک بار بهروزرسانی کامل: دریافت، ذخیره، نمایش، زمانبندی بعدی */
         fun doUpdate(ctx: Context) {
             val prefs = Prefs(ctx)
-            val quotes = PriceFetcher.fetchAll(prefs.cachedQuotes)
+            val quotes = PriceFetcher.fetchAll(ctx)
             val ok = PriceFetcher.anyFresh(quotes)
             if (quotes.any { it.value != null }) prefs.cachedQuotes = quotes
             if (ok) prefs.lastUpdate = System.currentTimeMillis()

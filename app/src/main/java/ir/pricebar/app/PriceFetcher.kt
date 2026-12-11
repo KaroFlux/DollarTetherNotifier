@@ -1,121 +1,135 @@
 package ir.pricebar.app
 
+import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
 
 /**
- * گرفتن قیمتها از منابع رایگان و بدون کلید:
- *  - tgju      → دلار، تتر (پشتیبان)، بیتکوین، طلای اونس، نفت برنت
- *  - والکس     → تتر (قیمت آخرین معامله)
- *  - Yahoo     → شاخص S&P 500
- * اگر یک منبع خراب باشد، بقیه کار میکنند و قیمت قبلی آن مورد با علامت «قطع» میماند.
+ * گرفتن قیمتها با سیستم Failover:
+ * برای هر دارایی، منابع از بالا به پایین امتحان میشوند و اولین منبع سالم استفاده میشود.
  */
 object PriceFetcher {
 
-    private const val TGJU = "https://call1.tgju.org/ajax.json"
-    private const val WALLEX_USDT = "https://api.wallex.ir/v1/trades?symbol=USDTTMN"
-    private const val WALLEX_BTC = "https://api.wallex.ir/v1/trades?symbol=BTCUSDT"
-    private const val YAHOO_SPX =
-        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=1d"
+    class Result(val value: Double, val change: Double?)
 
-    /** ترتیب و مشخصات مواردی که نمایش داده میشوند */
-    val TEMPLATE = listOf(
-        Quote("usd", "دلار", "💵", null, "تومان", null),
-        Quote("usdt", "تتر", "₮", null, "تومان", null),
-        Quote("btc", "بیتکوین", "₿", null, "$", null),
-        Quote("gold", "طلای اونس", "🥇", null, "$", null),
-        Quote("brent", "نفت برنت", "⛽", null, "$", null),
-        Quote("spx", "S&P 500", "📈", null, "", null)
-    )
+    /** همهی داراییها را بهروز میکند و وضعیت منابع را ذخیره میکند */
+    fun fetchAll(ctx: Context): List<Quote> {
+        val assets = AssetStore.load(ctx)
+        val prev = Prefs(ctx).cachedQuotes.associateBy { it.key }
+        val cache = HashMap<String, Any>()   // هر آدرس در هر دور فقط یک بار دانلود میشود
+        val now = System.currentTimeMillis()
+        val out = ArrayList<Quote>()
 
-    /** همهی قیمتها را میگیرد. previous = آخرین قیمتهای ذخیرهشده */
-    fun fetchAll(previous: List<Quote>): List<Quote> {
-        val fresh = HashMap<String, Pair<Double, Double?>>() // key → (قیمت، درصد تغییر)
-
-        // ---------- tgju ----------
-        try {
-            val cur = JSONObject(get(TGJU)).getJSONObject("current")
-            tgju(cur, "price_dollar_rl")?.let { fresh["usd"] = Pair(it.first / 10.0, it.second) }
-            tgju(cur, "crypto-tether-irr")?.let { fresh["usdt"] = Pair(it.first / 10.0, it.second) }
-            tgju(cur, "crypto-bitcoin")?.let { fresh["btc"] = it }
-            tgju(cur, "ons")?.let { fresh["gold"] = it }
-            tgju(cur, "oil_brent")?.let { fresh["brent"] = it }
-        } catch (e: Exception) { }
-
-        // ---------- والکس: تتر دقیقتر (آخرین معامله) ----------
-        try {
-            val p = lastWallexPrice(WALLEX_USDT)
-            // درصد تغییر را از tgju نگه میداریم چون والکس در این آدرس نمیدهد
-            fresh["usdt"] = Pair(p, fresh["usdt"]?.second)
-        } catch (e: Exception) { }
-
-        // ---------- والکس: بیتکوین، فقط اگر tgju جواب نداد ----------
-        if (!fresh.containsKey("btc")) {
-            try { fresh["btc"] = Pair(lastWallexPrice(WALLEX_BTC), null) } catch (e: Exception) { }
+        for (a in assets) {
+            var got: Result? = null
+            for (p in a.providers) {
+                if (!p.enabled) continue
+                if (got != null) {
+                    if (p.status == Provider.STATUS_ACTIVE) p.status = Provider.STATUS_OK
+                    continue
+                }
+                try {
+                    val r = fetchProvider(p, cache)
+                    got = r
+                    p.status = Provider.STATUS_ACTIVE
+                    p.error = ""
+                    p.lastValue = r.value
+                } catch (e: Exception) {
+                    p.status = Provider.STATUS_FAILED
+                    p.error = shortError(e)
+                }
+                p.checkedAt = now
+            }
+            val g = got
+            val old = prev[a.id]
+            out.add(
+                Quote(
+                    key = a.id, label = a.name, emoji = Icons.glyph(a.icon),
+                    value = g?.value ?: old?.value, unit = a.unit,
+                    changePct = if (g != null) g.change else old?.changePct,
+                    stale = g == null, decimals = a.decimals,
+                    inNotif = a.showInNotif, short = a.short
+                )
+            )
         }
+        AssetStore.saveStatuses(ctx, assets)
+        return out
+    }
 
-        // ---------- Yahoo: S&P 500 ----------
-        try {
-            val meta = JSONObject(get(YAHOO_SPX))
-                .getJSONObject("chart").getJSONArray("result")
-                .getJSONObject(0).getJSONObject("meta")
-            val price = meta.getDouble("regularMarketPrice")
-            val chg = if (meta.has("regularMarketChangePercent")) {
-                meta.getDouble("regularMarketChangePercent")
-            } else if (meta.has("chartPreviousClose")) {
-                val prev = meta.getDouble("chartPreviousClose")
-                if (prev > 0) (price - prev) / prev * 100 else null
-            } else null
-            fresh["spx"] = Pair(price, chg)
-        } catch (e: Exception) { }
+    /** یک منبع را امتحان میکند؛ در صورت خطا Exception با پیام کوتاه فارسی میدهد */
+    fun fetchProvider(p: Provider, cache: MutableMap<String, Any>?): Result {
+        val cached = cache?.get(p.url)
+        if (cached is Exception) throw cached
+        val root: Any = cached ?: try {
+            JsonPath.parseRoot(httpGet(p.url)).also { cache?.put(p.url, it) }
+        } catch (e: Exception) {
+            cache?.put(p.url, e)
+            throw e
+        }
+        val raw = JsonPath.resolve(root, p.path).value
+        val num = JsonPath.toNumber(raw) ?: throw PathException("مقدار عدد نیست")
+        val value = num * p.factor
+        if (!value.isFinite() || value <= 0.0) throw PathException("عدد نامعتبر")
 
-        // ---------- ترکیب با قیمتهای قبلی ----------
-        val prevMap = previous.associateBy { it.key }
-        return TEMPLATE.map { t ->
-            val f = fresh[t.key]
-            if (f != null) {
-                t.copy(value = f.first, changePct = f.second, stale = false)
-            } else {
-                val old = prevMap[t.key]
-                t.copy(value = old?.value, changePct = old?.changePct, stale = true)
+        var chg: Double? = null
+        if (p.changePath.isNotBlank()) {
+            try {
+                val h = JsonPath.resolve(root, p.changePath)
+                var c = JsonPath.toNumber(h.value)
+                val parent = h.parent
+                // tgju درصد را بدون علامت میدهد و جهت را در فیلد dt مینویسد
+                if (c != null && parent is JSONObject && parent.optString("dt") == "low") c = -abs(c)
+                chg = c
+            } catch (e: Exception) {
+                chg = null
             }
         }
+        return Result(value, chg)
     }
 
-    /** آیا حداقل یک قیمت تازه گرفته شد */
+    /** ترکیب قیمتهای ذخیرهشده با تنظیمات فعلی داراییها (ترتیب، نام، آیکون) */
+    fun merge(ctx: Context, quotes: List<Quote>): List<Quote> {
+        val m = quotes.associateBy { it.key }
+        return AssetStore.load(ctx).map { a ->
+            val q = m[a.id]
+            Quote(
+                key = a.id, label = a.name, emoji = Icons.glyph(a.icon),
+                value = q?.value, unit = a.unit, changePct = q?.changePct,
+                stale = q?.stale ?: false, decimals = a.decimals,
+                inNotif = a.showInNotif, short = a.short
+            )
+        }
+    }
+
     fun anyFresh(list: List<Quote>) = list.any { !it.stale && it.value != null }
 
-    /** خواندن یک مورد از tgju: p = قیمت (ممکن است کاما داشته باشد)، dp = درصد، dt = جهت */
-    private fun tgju(cur: JSONObject, key: String): Pair<Double, Double?>? {
-        val o = cur.optJSONObject(key) ?: return null
-        val p = o.optString("p").replace(",", "").trim().toDoubleOrNull() ?: return null
-        if (p <= 0) return null
-        val dp = o.optString("dp").replace(",", "").toDoubleOrNull()
-        val chg = when {
-            dp == null -> null
-            o.optString("dt") == "low" -> -kotlin.math.abs(dp)
-            else -> kotlin.math.abs(dp)
+    fun shortError(e: Exception): String = when (e) {
+        is java.net.SocketTimeoutException -> "تایماوت"
+        is java.net.UnknownHostException -> "دامنه پیدا نشد / اینترنت قطع"
+        is javax.net.ssl.SSLException -> "خطای SSL"
+        is java.net.ConnectException -> "اتصال برقرار نشد"
+        is PathException -> e.message ?: "مسیر نامعتبر"
+        is org.json.JSONException -> "JSON نامعتبر"
+        is java.io.IOException -> {
+            val m = e.message ?: ""
+            if (m.startsWith("HTTP")) m else "خطای شبکه"
         }
-        return Pair(p, chg)
-    }
-
-    private fun lastWallexPrice(url: String): Double {
-        val trades = JSONObject(get(url)).getJSONObject("result").getJSONArray("latestTrades")
-        val p = trades.getJSONObject(0).getString("price").toDouble()
-        require(p > 0)
-        return p
+        else -> e.javaClass.simpleName
     }
 
     /** درخواست HTTP ساده. فشردهسازی gzip را خود اندروید انجام میدهد. */
-    private fun get(url: String): String {
+    fun httpGet(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15_000
             c.readTimeout = 20_000
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) PriceBar/1.0")
-            c.setRequestProperty("Accept", "application/json")
-            if (c.responseCode !in 200..299) throw Exception("HTTP ${c.responseCode}")
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) PriceBar/3.0")
+            c.setRequestProperty("Accept", "application/json, text/plain, */*")
+            val code = c.responseCode
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()

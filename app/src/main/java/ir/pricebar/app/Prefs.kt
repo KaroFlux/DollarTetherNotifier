@@ -4,15 +4,18 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** یک قیمت برای نمایش */
+/** یک قیمت آمادهی نمایش */
 data class Quote(
     val key: String,
     val label: String,
     val emoji: String,
-    val value: Double?,        // null یعنی هنوز قیمتی گرفته نشده
-    val unit: String,          // "تومان"، "$" یا ""
-    val changePct: Double?,    // درصد تغییر روزانه
-    val stale: Boolean = false // true یعنی آخرین دریافت ناموفق بود
+    val value: Double?,          // null یعنی هنوز قیمتی گرفته نشده
+    val unit: String,
+    val changePct: Double?,      // درصد تغییر روزانه
+    val stale: Boolean = false,  // true یعنی همهی منابع این دارایی خطا دادند
+    val decimals: Int = 0,
+    val inNotif: Boolean = true,
+    val short: String = ""
 )
 
 /** تنظیمات و حافظهی کوچک اپ */
@@ -30,12 +33,12 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("theme", 0)
         set(v) = sp.edit().putInt("theme", v).apply()
 
-    /** آیا سرویس باید روشن باشد (برای روشن شدن بعد از ریاستارت) */
+    /** آیا سرویس باید روشن باشد */
     var enabled: Boolean
         get() = sp.getBoolean("enabled", true)
         set(v) = sp.edit().putBoolean("enabled", v).apply()
 
-    /** زمان آخرین بهروزرسانی موفق (میلیثانیه) */
+    /** زمان آخرین بهروزرسانی موفق */
     var lastUpdate: Long
         get() = sp.getLong("last_update", 0L)
         set(v) = sp.edit().putLong("last_update", v).apply()
@@ -48,12 +51,15 @@ class Prefs(ctx: Context) {
     private fun encode(list: List<Quote>): String {
         val arr = JSONArray()
         for (q in list) {
-            arr.put(JSONObject().apply {
-                put("key", q.key); put("label", q.label); put("emoji", q.emoji)
-                put("unit", q.unit); put("stale", q.stale)
-                if (q.value != null) put("value", q.value)
-                if (q.changePct != null) put("chg", q.changePct)
-            })
+            val o = JSONObject()
+            o.put("key", q.key); o.put("label", q.label); o.put("emoji", q.emoji)
+            o.put("unit", q.unit); o.put("stale", q.stale); o.put("dec", q.decimals)
+            o.put("notif", q.inNotif); o.put("short", q.short)
+            val v = q.value
+            if (v != null && v.isFinite()) o.put("value", v)
+            val c = q.changePct
+            if (c != null && c.isFinite()) o.put("chg", c)
+            arr.put(o)
         }
         return arr.toString()
     }
@@ -66,12 +72,15 @@ class Prefs(ctx: Context) {
                 val o = arr.getJSONObject(i)
                 Quote(
                     key = o.getString("key"),
-                    label = o.getString("label"),
-                    emoji = o.getString("emoji"),
+                    label = o.optString("label"),
+                    emoji = o.optString("emoji"),
                     value = if (o.has("value")) o.getDouble("value") else null,
-                    unit = o.getString("unit"),
+                    unit = o.optString("unit"),
                     changePct = if (o.has("chg")) o.getDouble("chg") else null,
-                    stale = o.optBoolean("stale", false)
+                    stale = o.optBoolean("stale", false),
+                    decimals = o.optInt("dec", 0),
+                    inNotif = o.optBoolean("notif", true),
+                    short = o.optString("short")
                 )
             }
         } catch (e: Exception) {
