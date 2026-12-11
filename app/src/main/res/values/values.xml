@@ -2,12 +2,61 @@
 <resources>
     <string name="app_name">قیمت‌بار</string>
 
-    <style name="QuoteCell">
-        <item name="android:layout_width">0dp</item>
+    <!-- حالت جمع‌شده (صفحه‌ی قفل): هر خانه یک خط -->
+    <style name="SmallLabel">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:lineSpacingExtra">2dp</item>
-        <item name="android:maxLines">2</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textDirection">rtl</item>
+    </style>
+    <style name="SmallValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textDirection">ltr</item>
+    </style>
+    <style name="SmallChg">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">1dp</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- حالت بازشده -->
+    <style name="BigLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">right</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textDirection">rtl</item>
+    </style>
+    <style name="BigValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textDirection">ltr</item>
+    </style>
+    <style name="BigUnit">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="BigChg">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textDirection">ltr</item>
     </style>
 </resources>

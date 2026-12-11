@@ -65,7 +65,7 @@ class MainActivity : Activity() {
 
         // ---------- فاصلهی بهروزرسانی ----------
         root.addView(header("⏱ فاصلهی بهروزرسانی"))
-        root.addView(button("هر " + NotificationHelper.fa(prefs.intervalMin.toString()) + " دقیقه  (تغییر)") { pickInterval() })
+        root.addView(button("هر " + prefs.intervalMin.toString() + " دقیقه  (تغییر)") { pickInterval() })
 
         // ---------- تم ----------
         root.addView(header("🎨 تم نوتیفیکیشن"))
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
     // ---------- کارها ----------
 
     private fun pickInterval() {
-        val items = Prefs.INTERVALS.map { "هر " + NotificationHelper.fa(it.toString()) + " دقیقه" }.toTypedArray()
+        val items = Prefs.INTERVALS.map { "هر " + it.toString() + " دقیقه" }.toTypedArray()
         val cur = Prefs.INTERVALS.indexOf(prefs.intervalMin)
         AlertDialog.Builder(this).setTitle("فاصلهی بهروزرسانی")
             .setSingleChoiceItems(items, cur) { d, which ->

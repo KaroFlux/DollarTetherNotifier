@@ -22,10 +22,10 @@ object PriceFetcher {
     /** ترتیب و مشخصات مواردی که نمایش داده میشوند */
     val TEMPLATE = listOf(
         Quote("usd", "دلار", "💵", null, "تومان", null),
-        Quote("usdt", "تتر", "🪙", null, "تومان", null),
+        Quote("usdt", "تتر", "₮", null, "تومان", null),
         Quote("btc", "بیتکوین", "₿", null, "$", null),
         Quote("gold", "طلای اونس", "🥇", null, "$", null),
-        Quote("brent", "نفت برنت", "🛢", null, "$", null),
+        Quote("brent", "نفت برنت", "⛽", null, "$", null),
         Quote("spx", "S&P 500", "📈", null, "", null)
     )
 

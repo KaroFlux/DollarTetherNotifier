@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- نوتیفیکیشن بازشده: جدول ۳×۲ از قیمتها + ساعت + دکمهی بهروزرسانی -->
+<!-- Expanded: 3 rows x 2 cells + update time + refresh button -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -16,38 +16,148 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
-
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layoutDirection="rtl"
             android:orientation="horizontal">
-            <TextView android:id="@+id/q0" style="@style/QuoteCell" />
-            <TextView android:id="@+id/q1" style="@style/QuoteCell" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b0_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b0_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b0_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b0_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b1_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b1_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b1_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b1_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:layoutDirection="rtl"
             android:orientation="horizontal">
-            <TextView android:id="@+id/q2" style="@style/QuoteCell" />
-            <TextView android:id="@+id/q3" style="@style/QuoteCell" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b2_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b2_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b2_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b2_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b3_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b3_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b3_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b3_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:layoutDirection="rtl"
             android:orientation="horizontal">
-            <TextView android:id="@+id/q4" style="@style/QuoteCell" />
-            <TextView android:id="@+id/q5" style="@style/QuoteCell" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b4_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b4_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b4_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b4_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layoutDirection="rtl"
+                android:orientation="vertical">
+                <TextView android:id="@+id/b5_label" style="@style/BigLabel" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:layoutDirection="rtl"
+                    android:gravity="right|center_vertical"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/b5_value" style="@style/BigValue" />
+                    <TextView android:id="@+id/b5_unit" style="@style/BigUnit" />
+                    <TextView android:id="@+id/b5_chg" style="@style/BigChg" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:layoutDirection="rtl"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -56,6 +166,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:gravity="right"
+                android:maxLines="1"
+                android:textDirection="rtl"
                 android:textSize="11sp" />
 
             <TextView
@@ -63,10 +176,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingEnd="4dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
-                android:text="🔄 بهروزرسانی"
+                android:text="↻ به‌روزرسانی"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
