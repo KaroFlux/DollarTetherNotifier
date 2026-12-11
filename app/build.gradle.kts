@@ -15,24 +15,10 @@ android {
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
-    // کلید امضای ثابت: اگر Secrets در GitHub تنظیم شده باشد استفاده میشود
-    val ksPath = System.getenv("KEYSTORE_PATH")
-    signingConfigs {
-        if (ksPath != null && file(ksPath).exists()) {
-            create("fixed") {
-                storeFile = file(ksPath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("fixed")
-                ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -51,5 +37,4 @@ android {
 }
 
 dependencies {
-    // عمداً هیچ کتابخانهی خارجی ندارد تا اپ سبک و کمدردسر باشد
 }
