@@ -2,7 +2,13 @@ name: Build APK
 
 on:
   push:
+    branches: ["**"]
+  release:
+    types: [published]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -19,10 +25,32 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Set version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            V="${{ github.event.release.tag_name }}"
+          else
+            V="3.0.${{ github.run_number }}"
+          fi
+          V="${V#v}"
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+
       - name: Build
         run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk "out/PriceBar-v${APP_VERSION}.apk"
+          ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
           name: PriceBar-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: out/*.apk
+
+      - name: Attach APK to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" out/*.apk --clobber --repo "${{ github.repository }}"
